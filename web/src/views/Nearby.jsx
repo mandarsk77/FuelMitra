@@ -80,7 +80,8 @@ export default function Nearby({ meta, fuel, place, setPlace, locate, openStatio
         <div className="summary">
           {loading && !data ? 'Finding pumps…' : (
             <>
-              <b>{stations.length}</b> {fuelMeta.label} pumps within {radius} km
+              <b>{data?.count ?? stations.length}</b> {fuelMeta.label} pumps within {radius} km
+              {data && data.count > stations.length && <> (showing {sort === 'price' ? 'cheapest' : 'nearest'} {stations.length})</>}
               {min != null && max - min >= 0.01 && <> · spread <b>₹{(max - min).toFixed(2)}</b>/{fuelMeta.unit}</>}
             </>
           )}

@@ -5,6 +5,9 @@ export function BrandBadge({ brand, meta }) {
   return <span className="brand-badge" style={{ '--c': b?.color }} title={b?.name}>{b?.id === 'cgd' ? 'CNG' : b?.id === 'other' ? '⛽' : (b?.name || brand).split(/[\s-]+/).filter((w) => /^\p{L}/u.test(w)).map((w) => w[0]).join('').slice(0, 3)}</span>;
 }
 
+// Imported pumps without OSM address tags get a placeholder like "New Delhi area"; don't repeat it.
+const hasStreetAddress = (s) => s.address && s.address.includes(',') && !/ area$/.test(s.address) && !s.name.includes(s.address.split(',')[0]);
+
 export default function StationCard({ s, fuel, meta, cheapest, onOpen }) {
   const p = s.prices[fuel];
   const down = s.status && s.status.value !== 'open';
@@ -13,6 +16,7 @@ export default function StationCard({ s, fuel, meta, cheapest, onOpen }) {
       <BrandBadge brand={s.brand} meta={meta} />
       <div className="info">
         <div className="name">{s.name}</div>
+        {hasStreetAddress(s) && <div className="addr">{s.address}</div>}
         <div className="sub">
           {s.distanceKm != null && <span>{s.distanceKm.toFixed(1)} km</span>}
           {s.amenities.includes('upi') && <span className="chip">UPI</span>}

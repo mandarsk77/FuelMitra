@@ -99,6 +99,7 @@ select, input[type="search"], input[type="number"], input:not([type]), .nick { b
 .station-card.down { opacity: .7; }
 .station-card .info { min-width: 0; }
 .station-card .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.station-card .addr { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .station-card .sub { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: .8rem; color: var(--muted); margin-top: 2px; }
 .station-card .price { text-align: right; }
 .station-card .amount { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -113,6 +114,9 @@ select, input[type="search"], input[type="number"], input:not([type]), .nick { b
 .pin::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: inherit; }
 .pin.t-low { background: #138a4a; border-color: #138a4a; } .pin.t-mid { background: #b57600; border-color: #b57600; } .pin.t-high { background: #c4372c; border-color: #c4372c; }
 .pin.t-na { border-color: #6b7a75; }
+.dot-pin { background: none; border: 0; }
+.dot { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); background: #6b7a75; }
+.dot.t-low { background: #138a4a; } .dot.t-mid { background: #b57600; } .dot.t-high { background: #c4372c; }
 .you-pin span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2f7bf6; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(47,123,246,.25); }
 
 /* Detail sheet */
