@@ -5,16 +5,27 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:app": "vite build --mode app && cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/geolocation": "^8.2.6",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/share": "^8.0.3",
     "leaflet": "1.9.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-leaflet": "4.2.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.3",
     "@vitejs/plugin-react": "4.3.4",
+    "typescript": "^7.0.2",
     "vite": "6.0.7"
   }
 }

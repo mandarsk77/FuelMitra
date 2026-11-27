@@ -25,6 +25,22 @@ export function createApp(db) {
   const app = express();
   app.use(express.json({ limit: '10kb' }));
 
+  // The Android/iOS apps load the UI from the phone (these origins) and call this API
+  // cross-origin. Extra origins (e.g. a separately hosted website) via CORS_ORIGINS.
+  const allowed = new Set([
+    'https://localhost', 'http://localhost', 'capacitor://localhost',
+    ...(process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean),
+  ]);
+  app.use('/api', (req, res, next) => {
+    const origin = req.get('origin');
+    if (origin && allowed.has(origin)) {
+      res.set({ 'Access-Control-Allow-Origin': origin, Vary: 'Origin',
+        'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '600' });
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(origin && allowed.has(origin) ? 204 : 403);
+    next();
+  });
+
   const q = {
     latestPrices: db.prepare(`
       SELECT p.fuel, p.price, p.source, p.reporter, p.reported_at

@@ -89,3 +89,17 @@ test('station detail includes 30-day history', async () => {
   const { body } = await get('/stations/1');
   assert.ok(body.history.petrol.length >= 30);
 });
+
+test('CORS: app origins allowed, others not', async () => {
+  const pre = (origin) => fetch(`${base}/stations`, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST' } });
+  for (const o of ['https://localhost', 'capacitor://localhost']) {
+    const r = await pre(o);
+    assert.equal(r.status, 204);
+    assert.equal(r.headers.get('access-control-allow-origin'), o);
+  }
+  const bad = await pre('https://evil.example');
+  assert.equal(bad.status, 403);
+  assert.equal(bad.headers.get('access-control-allow-origin'), null);
+  const get = await fetch(`${base}/health`, { headers: { origin: 'capacitor://localhost' } });
+  assert.equal(get.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+});

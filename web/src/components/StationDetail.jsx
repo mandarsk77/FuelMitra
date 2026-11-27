@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, rupee, timeAgo, QUEUE_LABEL, STATUS_LABEL, QUALITY_LABEL } from '../api.js';
+import { api, rupee, timeAgo, PUBLIC_URL, QUEUE_LABEL, STATUS_LABEL, QUALITY_LABEL } from '../api.js';
+import { shareText } from '../native.js';
 import { BrandBadge } from './StationCard.jsx';
 import Sparkline from './Sparkline.jsx';
 
@@ -65,8 +66,7 @@ export default function StationDetail({ id, meta, fuel, nickname, setNickname, s
                 href={`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`}>Directions</a>
               <button className="btn ghost" onClick={() => {
                 const text = `${s.name}: ${s.fuels.map((f) => `${fuelLabel(f).label} ${rupee(s.prices[f]?.price)}`).join(', ')} — via FuelMitra`;
-                if (navigator.share) navigator.share({ text, url: location.href }).catch(() => {});
-                else navigator.clipboard?.writeText(text).then(() => setToast({ type: 'ok', text: 'Copied — paste it on WhatsApp' }));
+                shareText(text, PUBLIC_URL || undefined).then((r) => r === 'copied' && setToast({ type: 'ok', text: 'Copied — paste it on WhatsApp' }));
               }}>Share</button>
             </div>
 

@@ -1,5 +1,11 @@
+// Empty on the website (same origin). In the Android/iOS apps the page is served from the
+// phone, so builds for them set VITE_API_URL to the server's address, e.g. https://api.fuelmitra.in
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+// Public website address used in share links (the app's own address is meaningless to others).
+export const PUBLIC_URL = import.meta.env.VITE_PUBLIC_URL || (API_BASE ? '' : location.origin);
+
 async function request(path, opts = {}) {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     ...opts,
     headers: opts.body ? { 'content-type': 'application/json' } : undefined,
     body: opts.body ? JSON.stringify(opts.body) : undefined,

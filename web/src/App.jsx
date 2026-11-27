@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api.js';
+import { getPosition } from './native.js';
 import Nearby from './views/Nearby.jsx';
 import CityPrices from './views/CityPrices.jsx';
 import TripCalc from './views/TripCalc.jsx';
@@ -44,12 +45,9 @@ export default function App() {
   }, [meta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locate = useCallback((silent = false) => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => setPlace({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Your location', gps: true }),
-      () => { if (!silent) setToast({ type: 'error', text: 'Location permission denied — pick a city instead' }); },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 },
-    );
+    getPosition()
+      .then(({ lat, lng }) => setPlace({ lat, lng, label: 'Your location', gps: true }))
+      .catch(() => { if (!silent) setToast({ type: 'error', text: 'Couldn’t get your location — pick a city instead' }); });
   }, []);
 
   useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(null), 3500); return () => clearTimeout(t); }, [toast]);
