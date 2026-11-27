@@ -1,0 +1,16 @@
+# Render Blueprint — see DEPLOY.md. Render → New → Blueprint → pick this repo.
+services:
+  - type: web
+    name: fuelmitra
+    runtime: docker
+    plan: starter            # persistent disks need a paid plan; the free plan would lose all data on restart
+    region: singapore        # closest Render region to India
+    healthCheckPath: /api/health
+    numInstances: 1          # SQLite: exactly one instance
+    disk:
+      name: fuelmitra-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: INITIAL_DATA
+        value: osm-snapshot  # first boot: real Delhi NCR pumps ("demo" for fictional data)

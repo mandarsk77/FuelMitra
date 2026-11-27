@@ -1,0 +1,12 @@
+**/node_modules
+.git
+web/dist
+web/android
+web/ios
+web/assets
+web/.env*
+*.db
+*.db-*
+*.apk
+*.aab
+**/backups

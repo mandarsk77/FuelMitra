@@ -1,4 +1,7 @@
 import express from 'express';
+import helmet from 'helmet';
+import compression from 'compression';
+import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +24,52 @@ const PRICE_BOUNDS = { petrol: [60, 160], premium: [70, 180], diesel: [55, 150],
 
 const cleanName = (s) => String(s || '').trim().replace(/[^\p{L}\p{N}_ .-]/gu, '').slice(0, 32) || null;
 
-export function createApp(db) {
+/**
+ * @param {import('node:sqlite').DatabaseSync} db
+ * @param {{ trustProxy?: number, logRequests?: boolean, limits?: { reads: number, writes: number } }} [opts]
+ */
+export function createApp(db, opts = {}) {
+  const {
+    trustProxy = 0,
+    logRequests = false,
+    limits = { reads: 300, writes: 30 }, // per IP: reads per minute, reports per 10 minutes
+  } = opts;
   const app = express();
+  app.disable('x-powered-by');
+  // Behind a host's load balancer, trust its X-Forwarded-For so rate limits see real client IPs.
+  app.set('trust proxy', trustProxy);
+
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"],
+        'style-src': ["'self'", "'unsafe-inline'"], // Leaflet positions map tiles with inline styles
+        'img-src': ["'self'", 'data:', 'https://*.tile.openstreetmap.org'],
+        'connect-src': ["'self'"],
+        'worker-src': ["'self'"],
+        'manifest-src': ["'self'"],
+        'frame-ancestors': ["'none'"],
+        // Not forced: it would break plain-http use on a LAN; hosts serve https anyway.
+        'upgrade-insecure-requests': null,
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  }));
+  app.use(compression());
+
+  if (logRequests) {
+    app.use((req, res, next) => {
+      const start = process.hrtime.bigint();
+      res.on('finish', () => {
+        if (req.path === '/api/health') return;
+        const ms = Number(process.hrtime.bigint() - start) / 1e6;
+        console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${ms.toFixed(1)}ms`);
+      });
+      next();
+    });
+  }
+
   app.use(express.json({ limit: '10kb' }));
 
   // The Android/iOS apps load the UI from the phone (these origins) and call this API
@@ -97,7 +144,29 @@ export function createApp(db) {
 
   const num = (v) => (v === undefined || v === '' ? NaN : Number(v));
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  // Rate limits: generous for reading, tight for writing reports (anti-spam until real login).
+  const limitJson = (message) => (_req, res) => res.status(429).json({ error: message });
+  app.use('/api', rateLimit({
+    windowMs: 60_000, limit: limits.reads, standardHeaders: 'draft-8', legacyHeaders: false,
+    skip: (req) => req.method !== 'GET' || req.path === '/health',
+    handler: limitJson('Too many requests — please slow down'),
+  }));
+  const writeLimit = rateLimit({
+    windowMs: 10 * 60_000, limit: limits.writes, standardHeaders: 'draft-8', legacyHeaders: false,
+    handler: limitJson('Too many reports from this network — try again in a few minutes'),
+  });
+  app.post('/api/stations/:id/prices', writeLimit);
+  app.post('/api/stations/:id/reports', writeLimit);
+
+  const ping = db.prepare('SELECT 1 AS ok');
+  app.get('/api/health', (_req, res) => {
+    try {
+      ping.get();
+      res.set('cache-control', 'no-store').json({ ok: true });
+    } catch {
+      res.status(503).json({ ok: false });
+    }
+  });
 
   app.get('/api/meta', (_req, res) => {
     res.json({ fuels: FUELS, brands: BRANDS, amenities: AMENITIES, reportValues: REPORT_VALUES,
@@ -202,10 +271,25 @@ export function createApp(db) {
   // Serve the built PWA in production
   const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist');
   if (fs.existsSync(dist)) {
-    app.use(express.static(dist));
+    app.use(express.static(dist, {
+      // Vite fingerprints files in /assets, so they can be cached forever; everything else
+      // (index.html, sw.js, manifest) must be revalidated so updates reach users.
+      setHeaders: (res, file) => res.set('cache-control', file.includes(`${path.sep}assets${path.sep}`)
+        ? 'public, max-age=31536000, immutable' : 'no-cache'),
+    }));
     app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
   }
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // Malformed JSON and unexpected errors: answer in JSON, never leak stack traces.
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, _req, res, _next) => {
+    if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+      return res.status(400).json({ error: 'Invalid request body' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  });
   return app;
 }

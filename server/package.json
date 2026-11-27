@@ -7,9 +7,16 @@
     "dev": "node --no-warnings --watch src/index.js",
     "start": "node --no-warnings src/index.js",
     "test": "node --no-warnings --test test/*.test.js",
-    "import:osm": "NODE_USE_ENV_PROXY=1 node --no-warnings src/import-osm.js"
+    "import:osm": "node --no-warnings src/import-osm.js",
+    "backup": "node --no-warnings src/backup.js"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "compression": "^1.8.2",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }

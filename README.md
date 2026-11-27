@@ -37,6 +37,8 @@ npm run build && npm start   # http://localhost:4000
 
 Tests: `npm test`
 
+**Put it online:** see [DEPLOY.md](DEPLOY.md). It covers Fly.io (Mumbai region) or Render, a custom domain, backups, and pointing the apps at your server.
+
 ### Load real pump locations from OpenStreetMap
 
 ```bash
@@ -142,6 +144,7 @@ Until you run the OSM import, all stations are **fictional demo data**. Prices a
 - [ ] Import EV chargers (`amenity=charging_station`)
 - [ ] Hindi + regional languages (i18n)
 - [x] Capacitor apps for Android and iOS
+- [x] Production-ready server: Docker, Fly.io/Render configs, CI, backups
 - [ ] Store release (signing, https API), push alerts ("CNG queue short at your usual pump")
 - [ ] Route planner: cheapest fill-up point along a highway, crossing state borders
 - [ ] Self-host map tiles or use a commercial provider (OSM's public tiles are not for production traffic)

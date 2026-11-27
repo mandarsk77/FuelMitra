@@ -299,10 +299,19 @@ async function main() {
   console.log('  by brand:', Object.entries(byBrand).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const runDirectly = process.argv[1] === fileURLToPath(import.meta.url);
+// Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY is set at startup; set it by
+// re-running ourselves, so the npm script stays cross-platform (no `VAR=1 cmd` syntax).
+const needsProxyRestart = runDirectly && (process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY;
+if (needsProxyRestart) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+    stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1' },
+  });
+  process.exit(r.status ?? 1);
+} else if (runDirectly) {
   main().catch((e) => {
     console.error(e.cause ? `${e.message}: ${e.cause.code || ''} ${e.cause.message}` : e.message);
-    if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) console.error('Hint: behind a proxy, run with NODE_USE_ENV_PROXY=1 (Node >= 22.21).');
     process.exit(1);
   });
 }

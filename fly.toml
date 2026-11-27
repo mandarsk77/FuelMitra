@@ -1,0 +1,32 @@
+# Fly.io config — see DEPLOY.md. Mumbai region for low latency in India.
+app = "fuelmitra"            # must be unique on Fly.io: change it if taken
+primary_region = "bom"       # Mumbai
+
+[build]                      # builds the Dockerfile
+
+[env]
+  INITIAL_DATA = "osm-snapshot"   # first boot: real Delhi NCR pumps ("demo" for fictional data)
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"     # sleep when idle to save money…
+  auto_start_machines = true      # …wake on the next request (~1–2 s)
+  min_machines_running = 0        # set to 1 to keep it always awake
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/health"
+
+# SQLite lives on this volume. Run exactly ONE machine: a second would get its own database.
+[[mounts]]
+  source = "fuelmitra_data"
+  destination = "/data"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
