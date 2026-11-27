@@ -25,6 +25,7 @@ export const OVERPASS_URLS = process.env.OVERPASS_URL ? [process.env.OVERPASS_UR
 // Pumps farther than this from every configured city get no seeded price: we have no
 // state-VAT reference for them, so the first user report sets their price.
 export const PRICE_RADIUS_KM = 40;
+const REQUEST_TIMEOUT_S = Number(process.env.OVERPASS_TIMEOUT) || 150;
 
 export function buildQuery({ cities = CITIES, radiusKm = 25, india = false } = {}) {
   const head = '[out:json][timeout:300];';
@@ -42,7 +43,8 @@ export async function fetchOverpass(query, { urls = OVERPASS_URLS, retries = 2 }
       return await fetchFrom(url, query, retries);
     } catch (e) {
       lastError = e;
-      const why = e.cause ? `${e.cause.code || ''} ${e.cause.message}`.trim() : e.message;
+      const why = e.name === 'TimeoutError' ? `no answer in ${REQUEST_TIMEOUT_S}s`
+        : e.cause ? `${e.cause.code || ''} ${e.cause.message}`.trim() : e.message;
       console.warn(`${new URL(url).host} failed (${why})${url === urls.at(-1) ? '' : '; trying the next server…'}`);
     }
   }
@@ -55,6 +57,8 @@ async function fetchFrom(url, query, retries) {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'FuelMitra-importer/0.1' },
       body: new URLSearchParams({ data: query }),
+      // Without a timeout, a server that never answers stalls the whole import.
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_S * 1000),
     });
     if (res.ok) return res.json();
     // 429 = rate limited, 504 = server busy: both are normal on the public instance.
