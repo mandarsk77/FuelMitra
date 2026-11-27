@@ -31,6 +31,15 @@ test('brand detection from brand / operator / name tags', () => {
   assert.equal(detectBrand({ name: 'IGL CNG Station', operator: 'Indraprastha Gas Limited' }), 'cgd');
   assert.equal(detectBrand({ name: 'Shiv Shakti Filling Station' }), 'other');
   assert.equal(detectBrand({ name: 'Bharat Mata Filling Station' }), 'other', 'should not match a bare "bharat"');
+  // Seen in real Delhi data
+  assert.equal(detectBrand({ name: 'BP' }), 'bpcl');
+  assert.equal(detectBrand({ name: 'IBP Petrol Pump' }), 'iocl');
+  assert.equal(detectBrand({ name: 'Hindustan Petroluem' }), 'hpcl');
+  assert.equal(detectBrand({ name: 'HCG CNG Station' }), 'cgd');
+  assert.equal(detectBrand({ name: 'Indraprastha CNG gas station pump' }), 'cgd');
+  assert.equal(detectBrand({ name: 'Jio' }), 'jiobp');
+  assert.equal(detectBrand({ brand: 'Jio-bp' }), 'jiobp');
+  assert.equal(detectBrand({ name: 'Bpl Nagar Filling Station' }), 'other');
 });
 
 test('fuel detection honours fuel:* tags and falls back sensibly', () => {
@@ -38,6 +47,8 @@ test('fuel detection honours fuel:* tags and falls back sensibly', () => {
   assert.deepEqual(detectFuels({ 'fuel:diesel': 'yes', 'fuel:cng': 'no' }, 'iocl'), ['diesel']);
   assert.deepEqual(detectFuels({ name: 'IGL CNG Station' }, 'cgd'), ['cng']);
   assert.deepEqual(detectFuels({}, 'other'), ['petrol', 'diesel']);
+  assert.deepEqual(detectFuels({ name: 'AB FAST CHARGING' }, 'other'), ['ev']);
+  assert.deepEqual(detectFuels({ name: 'Cng petrol pump' }, 'other').sort(), ['cng', 'diesel', 'petrol']);
 });
 
 test('toStation: names, addresses, amenities, city assignment', () => {

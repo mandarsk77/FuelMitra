@@ -26,13 +26,15 @@ export const BRANDS = [
 // Matched against OSM brand / operator / name tags (lower-cased). First match wins,
 // so CNG distributors come before the generic oil companies.
 export const BRAND_PATTERNS = [
-  ['cgd', /\b(igl|indraprastha gas|mgl|mahanagar gas|adani (total )?gas|gail gas|torrent gas|gujarat gas|bhagyanagar gas|green gas|central u\.?p\.? gas|haryana city gas|think gas|megha gas|ag&p|agp city gas)\b/],
-  ['jiobp', /\b(jio[\s-]?bp|reliance)\b/],
+  ['cgd', /\b(igl|indraprastha|mgl|mahanagar gas|adani (total )?gas|gail gas|torrent gas|gujarat gas|bhagyanagar gas|green gas|central u\.?p\.? gas|haryana city gas|hcg|think gas|megha gas|ag&p|agp city gas)\b/],
+  ['jiobp', /\b(jio[\s-]?bp|jio|reliance)\b/],
   ['nayara', /\b(nayara|essar)\b/],
   ['shell', /\bshell\b/],
-  ['iocl', /\b(indian ?oil|iocl?|indane|servo)\b/],
-  ['bpcl', /\b(bharat petroleum|bpcl|bharat petrol)\b/],
-  ['hpcl', /\b(hindustan petroleum|hpcl?|h\.p\.)\b|^hp\b/],
+  // IBP (Indo-Burmah Petroleum) merged into Indian Oil; many pumps still carry the name.
+  ['iocl', /\b(indian ?oil|iocl?|ibp|indane|servo)\b/],
+  // A bare "BP" in India is Bharat Petroleum (BP plc operates as Jio-bp, matched above).
+  ['bpcl', /\b(bharat petroleum|bpcl|bharat petrol|bp)\b/],
+  ['hpcl', /\b(hindustan petro\w*|hpcl?|h\.p\.)|^hp\b/],
 ];
 
 export const AMENITIES = [

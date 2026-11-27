@@ -45,13 +45,13 @@ npm run import:osm -w server -- --save osm.json                # keep the raw re
 npm run import:osm -w server -- --file osm.json                # …and re-import it offline
 ```
 
-This queries the public [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) for `amenity=fuel` and:
+This queries the public [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) for `amenity=fuel`, one city at a time, falling back to the `overpass.private.coffee` and `overpass.kumi.systems` mirrors if the main server is unreachable. A city that fails is skipped (its existing pumps are kept) and the importer tells you how to re-run just those cities. It then:
 - **replaces the demo pumps** (`--keep-demo` keeps them);
 - **upserts by OSM id**, so re-running keeps each pump's price history and reports, and removes pumps deleted from OSM (only within the cities you imported);
 - works out the **brand** (IOCL, BPCL, HPCL, Jio-bp, Nayara, Shell, CNG distributors such as IGL/MGL/Adani, or independent) from `brand`/`operator`/`name`, and **fuels and amenities** from `fuel:*`, `payment:*`, `toilets`, `compressed_air` and `opening_hours`. Untagged pumps are assumed to sell petrol and diesel;
 - gives each pump its city's reference price. Pumps more than 40 km from every configured city start with **no price**, and the first user report sets it (with a sanity range check).
 
-OSM data is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). The app shows this credit and a "Fix it on OpenStreetMap" link on each imported pump. The public Overpass server is for light use: run imports occasionally (e.g. weekly), not per request. For all-India or frequent refreshes, use a [Geofabrik India extract](https://download.geofabrik.de/asia/india.html) or your own Overpass instance (`OVERPASS_URL=...`).
+OSM data is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). The app shows this credit and a "Fix it on OpenStreetMap" link on each imported pump. The public Overpass server is for light use: run imports occasionally (e.g. weekly), not per request. For all-India or frequent refreshes, use a [Geofabrik India extract](https://download.geofabrik.de/asia/india.html) or your own Overpass instance (`OVERPASS_URL=...` uses only that server).
 
 Behind a corporate proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1` (already set in the npm script).
 

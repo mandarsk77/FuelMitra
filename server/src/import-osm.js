@@ -16,7 +16,12 @@ import { openDb, DB_PATH } from './db.js';
 import { BRANDS, BRAND_PATTERNS, CITIES } from './data.js';
 import { haversineKm } from './geo.js';
 
-export const OVERPASS_URL = process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
+// Tried in order; the public mirrors are used if the main instance is down or unreachable.
+export const OVERPASS_URLS = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL] : [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
 // Pumps farther than this from every configured city get no seeded price: we have no
 // state-VAT reference for them, so the first user report sets their price.
 export const PRICE_RADIUS_KM = 40;
@@ -30,7 +35,21 @@ export function buildQuery({ cities = CITIES, radiusKm = 25, india = false } = {
   return `${head}(${parts.join('')});out center tags;`;
 }
 
-export async function fetchOverpass(query, { url = OVERPASS_URL, retries = 3 } = {}) {
+export async function fetchOverpass(query, { urls = OVERPASS_URLS, retries = 2 } = {}) {
+  let lastError;
+  for (const url of urls) {
+    try {
+      return await fetchFrom(url, query, retries);
+    } catch (e) {
+      lastError = e;
+      const why = e.cause ? `${e.cause.code || ''} ${e.cause.message}`.trim() : e.message;
+      console.warn(`${new URL(url).host} failed (${why})${url === urls.at(-1) ? '' : '; trying the next server…'}`);
+    }
+  }
+  throw lastError;
+}
+
+async function fetchFrom(url, query, retries) {
   for (let attempt = 0; ; attempt += 1) {
     const res = await fetch(url, {
       method: 'POST',
@@ -45,7 +64,8 @@ export async function fetchOverpass(query, { url = OVERPASS_URL, retries = 3 } =
       await new Promise((r) => setTimeout(r, wait));
       continue;
     }
-    throw new Error(`Overpass request failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    const body = (await res.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    throw new Error(`HTTP ${res.status} ${body.slice(0, 120)}`);
   }
 }
 
@@ -70,7 +90,9 @@ export function detectFuels(tags, brand) {
     if (fuels.size) return [...fuels];
   }
   // Untagged: most Indian pumps sell petrol + diesel; CNG distributors' stations sell CNG.
-  const name = `${tags.name || ''} ${tags['name:en'] || ''}`.toLowerCase();
+  const name = `${tags.name || ''} ${tags['name:en'] || ''} ${tags.operator || ''}`.toLowerCase();
+  // EV chargers are sometimes mis-tagged as amenity=fuel.
+  if (/\b(charging|charger|ev station)\b/.test(name) && !/petrol|diesel/.test(name)) return ['ev'];
   if (brand === 'cgd' || /\bcng\b/.test(name)) return /petrol|diesel/.test(name) ? ['petrol', 'diesel', 'cng'] : ['cng'];
   return ['petrol', 'diesel'];
 }
@@ -220,14 +242,33 @@ async function main() {
   }
 
   let data;
+  let fetchedCities = cities;
+  const failed = [];
   if (opts.file) {
     data = JSON.parse(fs.readFileSync(opts.file, 'utf8'));
+  } else if (opts.india) {
+    console.log('Querying OpenStreetMap for fuel stations in all of India…');
+    data = await fetchOverpass(buildQuery({ india: true }));
   } else {
-    const where = opts.india ? 'all of India' : `${cities.length} cities (${opts.radiusKm} km radius)`;
-    console.log(`Querying OpenStreetMap for fuel stations in ${where}…`);
-    data = await fetchOverpass(buildQuery({ cities, radiusKm: opts.radiusKm, india: opts.india }));
-    if (opts.save) fs.writeFileSync(opts.save, JSON.stringify(data));
+    // One query per city: a single combined query is slow enough that public servers drop it.
+    data = { elements: [] };
+    fetchedCities = [];
+    for (const [i, c] of cities.entries()) {
+      if (i) await new Promise((r) => setTimeout(r, 3000)); // be polite to the free servers
+      process.stdout.write(`Fetching ${c.name}… `);
+      try {
+        const res = await fetchOverpass(buildQuery({ cities: [c], radiusKm: opts.radiusKm }));
+        console.log(`${res.elements.length} pumps`);
+        data.elements.push(...res.elements);
+        fetchedCities.push(c);
+      } catch (e) {
+        console.log(`failed (${e.message}) — keeping existing pumps for ${c.name}`);
+        failed.push(c);
+      }
+    }
+    if (!fetchedCities.length) throw new Error('Could not fetch any city from OpenStreetMap');
   }
+  if (opts.save && !opts.file) fs.writeFileSync(opts.save, JSON.stringify(data));
 
   const seen = new Set();
   const stations = [];
@@ -236,19 +277,20 @@ async function main() {
     if (!s || seen.has(s.osm_id)) continue;
     // In city mode, a pump inside one city's circle can still be nearest to another
     // configured city; keep it. Drop anything not assigned to a city we asked for.
-    if (!opts.india && !opts.file && !cities.some((c) => c.id === s.city)) continue;
+    if (!opts.india && !opts.file && !fetchedCities.some((c) => c.id === s.city)) continue;
     seen.add(s.osm_id);
     stations.push(s);
   }
 
   const db = openDb();
-  const covered = opts.india ? CITIES.map((c) => c.id).concat('') : opts.file ? null : cities.map((c) => c.id);
+  const covered = opts.india ? CITIES.map((c) => c.id).concat('') : opts.file ? null : fetchedCities.map((c) => c.id);
   const stats = importStations(db, stations, { keepDemo: opts.keepDemo, coveredCities: covered });
 
   const byBrand = {};
   for (const s of stations) byBrand[s.brand] = (byBrand[s.brand] || 0) + 1;
   console.log(`Imported ${stations.length} pumps into ${DB_PATH}`);
   console.log(`  added ${stats.added}, updated ${stats.updated}, removed ${stats.removedDemo} demo + ${stats.removedStale} no longer in OSM`);
+  if (failed.length) console.log(`  ⚠ not updated: ${failed.map((c) => c.name).join(', ')} — re-run with --cities ${failed.map((c) => c.id).join(',')}`);
   if (stats.unpriced) console.log(`  ${stats.unpriced} pumps are outside the configured cities and have no seeded price`);
   console.log('  by brand:', Object.entries(byBrand).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
 }
