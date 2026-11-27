@@ -1,0 +1,14 @@
+{
+  "name": "FuelMitra – Fuel prices near you",
+  "short_name": "FuelMitra",
+  "description": "Crowd-sourced petrol, diesel and CNG prices, CNG queues and pump info across India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#0f6e62",
+  "lang": "en-IN",
+  "categories": ["travel", "navigation", "utilities"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

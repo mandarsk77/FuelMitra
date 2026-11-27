@@ -1,0 +1,14 @@
+{
+  "name": "fuelmitra",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Crowd-sourced fuel prices, CNG queues and pump info for India",
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "dev": "npm run seed -w server && (npm run dev -w server & npm run dev -w web)",
+    "seed": "npm run seed -w server",
+    "build": "npm run build -w web",
+    "start": "npm run start -w server",
+    "test": "npm test -w server"
+  }
+}
