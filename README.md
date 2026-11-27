@@ -23,9 +23,11 @@ Requires Node 22.5 or later, because it uses the built-in `node:sqlite`, so ther
 
 ```bash
 npm install
-npm run seed      # creates server/fuelmitra.db with ~144 demo pumps in 12 cities
-npm run dev       # API on :4000, web on :5173 (proxied)
+npm run dev       # API on :4000, web on http://localhost:5173 (Ctrl+C stops both)
 ```
+
+On first start the API creates `server/fuelmitra.db` with ~144 fictional demo pumps. After that your data
+(including imported OpenStreetMap pumps) is kept across restarts; `npm run seed` resets it to the demo data.
 
 Production (one process serves the API and the built PWA):
 
