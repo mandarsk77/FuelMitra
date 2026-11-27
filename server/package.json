@@ -6,7 +6,8 @@
     "seed": "node --no-warnings src/seed.js",
     "dev": "node --no-warnings --watch src/index.js",
     "start": "node --no-warnings src/index.js",
-    "test": "node --no-warnings --test test/*.test.js"
+    "test": "node --no-warnings --test test/*.test.js",
+    "import:osm": "NODE_USE_ENV_PROXY=1 node --no-warnings src/import-osm.js"
   },
   "dependencies": {
     "express": "^4.21.2"

@@ -162,6 +162,7 @@ select, input[type="search"], input[type="number"], input:not([type]), .nick { b
 .bar-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bar-value small { font-weight: 400; color: var(--muted); font-size: .75rem; }
 .fine { font-size: .78rem; color: var(--muted); margin-top: 16px; }
+.fine a { color: var(--primary); }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
 .form-grid label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
 .form-grid label.check { display: flex; align-items: center; gap: 8px; color: var(--text); }

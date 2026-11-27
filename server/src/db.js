@@ -53,5 +53,11 @@ export function openDb(file = DB_PATH) {
       points INTEGER NOT NULL DEFAULT 0
     );
   `);
+
+  // Migrations for databases created before the OpenStreetMap import existed.
+  const cols = new Set(db.prepare('PRAGMA table_info(stations)').all().map((c) => c.name));
+  if (!cols.has('osm_id')) db.exec('ALTER TABLE stations ADD COLUMN osm_id TEXT'); // e.g. "node/123456"
+  if (!cols.has('imported_at')) db.exec('ALTER TABLE stations ADD COLUMN imported_at TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_stations_osm ON stations(osm_id) WHERE osm_id IS NOT NULL');
   return db;
 }

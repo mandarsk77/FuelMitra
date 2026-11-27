@@ -2,7 +2,7 @@ import { rupee, timeAgo, QUEUE_LABEL, STATUS_LABEL } from '../api.js';
 
 export function BrandBadge({ brand, meta }) {
   const b = meta.brands.find((x) => x.id === brand);
-  return <span className="brand-badge" style={{ '--c': b?.color }} title={b?.name}>{(b?.name || brand).split(/[\s-]/).map((w) => w[0]).join('').slice(0, 3)}</span>;
+  return <span className="brand-badge" style={{ '--c': b?.color }} title={b?.name}>{b?.id === 'cgd' ? 'CNG' : b?.id === 'other' ? '⛽' : (b?.name || brand).split(/[\s-]+/).filter((w) => /^\p{L}/u.test(w)).map((w) => w[0]).join('').slice(0, 3)}</span>;
 }
 
 export default function StationCard({ s, fuel, meta, cheapest, onOpen }) {
@@ -24,7 +24,7 @@ export default function StationCard({ s, fuel, meta, cheapest, onOpen }) {
       </div>
       <div className="price">
         <div className={`amount ${cheapest ? 'best' : ''}`}>{rupee(p?.price)}</div>
-        <div className="when">{p?.confirmedAt ? `✓ ${timeAgo(p.confirmedAt)}` : 'official'}</div>
+        <div className="when">{!p ? 'report price' : p.confirmedAt ? `✓ ${timeAgo(p.confirmedAt)}` : 'official'}</div>
       </div>
     </button>
   );

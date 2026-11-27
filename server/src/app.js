@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AMENITIES, BRANDS, CITIES, FUELS } from './data.js';
+import { haversineKm } from './geo.js';
 
 const FUEL_IDS = new Set(FUELS.map((f) => f.id));
 const REPORT_VALUES = {
@@ -14,14 +15,9 @@ const POINTS = { price: 5, queue: 3, status: 3, quality: 2 };
 // How long a non-price report stays "live", in minutes
 const REPORT_TTL = { queue: 120, status: 360, quality: 60 * 24 * 30 };
 
-export function haversineKm(a, b) {
-  const R = 6371;
-  const toRad = (d) => (d * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
+export { haversineKm };
+// Loose absolute bounds (₹ per unit) for pumps with no city price to compare against.
+const PRICE_BOUNDS = { petrol: [60, 160], premium: [70, 180], diesel: [55, 150], cng: [40, 150], lpg: [35, 120], ev: [5, 40] };
 
 const cleanName = (s) => String(s || '').trim().replace(/[^\p{L}\p{N}_ .-]/gu, '').slice(0, 32) || null;
 
@@ -75,7 +71,7 @@ export function createApp(db) {
     const complaints = q.liveReports.all(s.id, 'quality', `-${REPORT_TTL.quality} minutes`)
       .filter((r) => r.value !== 'good').length;
     const out = {
-      id: s.id, name: s.name, brand: s.brand, address: s.address, city: s.city, state: s.state,
+      id: s.id, osmId: s.osm_id || null, name: s.name, brand: s.brand, address: s.address, city: s.city, state: s.state,
       lat: s.lat, lng: s.lng, fuels: JSON.parse(s.fuels), amenities: JSON.parse(s.amenities),
       prices, queue, status, complaints,
     };
@@ -148,6 +144,10 @@ export function createApp(db) {
     const ref = q.cityFuelAvg.get(s.city, fuel)?.avg;
     if (ref && (price < ref * 0.88 || price > ref * 1.12)) {
       return res.status(422).json({ error: `That looks off — official prices nearby are around ₹${ref.toFixed(2)}`, reference: ref });
+    }
+    const [lo, hi] = PRICE_BOUNDS[fuel];
+    if (!ref && (price < lo || price > hi)) {
+      return res.status(422).json({ error: `That looks off — ${fuel} usually costs between ₹${lo} and ₹${hi}` });
     }
     if (q.recentByReporter.get(s.id, fuel, reporter).n > 0) {
       return res.status(429).json({ error: 'You already reported this price a moment ago' });

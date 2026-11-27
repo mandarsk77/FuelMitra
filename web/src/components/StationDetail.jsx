@@ -82,13 +82,13 @@ export default function StationDetail({ id, meta, fuel, nickname, setNickname, s
                   <div key={f} className={`price-tile ${f === fuel ? 'focus' : ''}`}>
                     <span className="label">{fuelLabel(f).label}</span>
                     <span className="value">{rupee(p?.price)}<small>/{fuelLabel(f).unit}</small></span>
-                    <span className="when">{p?.confirmedAt ? `Confirmed ${timeAgo(p.confirmedAt)}` : `Official · ${timeAgo(p?.at)}`}</span>
+                    <span className="when">{!p ? 'No price yet. Be the first to report it' : p.confirmedAt ? `Confirmed ${timeAgo(p.confirmedAt)}` : `Official · ${timeAgo(p.at)}`}</span>
                   </div>
                 );
               })}
             </div>
 
-            {s.history[fuel] && (
+            {s.history[fuel]?.length > 1 && (
               <>
                 <h3>{fuelLabel(fuel).label} · last 30 days</h3>
                 <Sparkline points={s.history[fuel]} />
@@ -143,10 +143,18 @@ export default function StationDetail({ id, meta, fuel, nickname, setNickname, s
 
             <h3>Amenities</h3>
             <div className="chips-row">
-              {meta.amenities.map((a) => (
-                <span key={a.id} className={`chip ${s.amenities.includes(a.id) ? 'yes' : 'no'}`}>{s.amenities.includes(a.id) ? '✓' : '✕'} {a.label}</span>
+              {meta.amenities.filter((a) => s.amenities.includes(a.id)).map((a) => (
+                <span key={a.id} className="chip yes">✓ {a.label}</span>
               ))}
+              {s.amenities.length === 0 && <span className="muted">Nobody has listed amenities here yet.</span>}
             </div>
+
+            {s.osmId && (
+              <p className="fine">
+                Location © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>.
+                {' '}Wrong name or spot? <a href={`https://www.openstreetmap.org/${s.osmId}`} target="_blank" rel="noreferrer">Fix it on OpenStreetMap</a>.
+              </p>
+            )}
           </>
         )}
       </aside>

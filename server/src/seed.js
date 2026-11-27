@@ -13,6 +13,7 @@ function mulberry32(seed) {
   };
 }
 
+const OIL_BRANDS = BRANDS.filter((b) => !['cgd', 'other'].includes(b.id));
 const round2 = (n) => Math.round(n * 100) / 100;
 const sqlTime = (d) => d.toISOString().slice(0, 19).replace('T', ' ');
 
@@ -36,7 +37,7 @@ export function seed(file = DB_PATH, { now = new Date() } = {}) {
   db.exec('BEGIN');
   for (const city of CITIES) {
     for (const area of AREAS[city.id]) {
-      const brand = pick(BRANDS);
+      const brand = pick(OIL_BRANDS);
       const lat = city.lat + (rand() - 0.5) * 0.16;
       const lng = city.lng + (rand() - 0.5) * 0.16;
       const fuels = ['petrol', 'diesel'];

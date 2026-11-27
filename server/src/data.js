@@ -19,6 +19,20 @@ export const BRANDS = [
   { id: 'jiobp', name: 'Jio-bp', color: '#00a651', delta: -0.4 },
   { id: 'nayara', name: 'Nayara Energy', color: '#e4002b', delta: -0.6 },
   { id: 'shell', name: 'Shell', color: '#dd1d21', delta: 2.5 },
+  { id: 'cgd', name: 'CNG (city gas)', color: '#2e7d32', delta: 0 },   // IGL, MGL, Adani Total Gas, etc.
+  { id: 'other', name: 'Other / independent', color: '#6b7a75', delta: 0 },
+];
+
+// Matched against OSM brand / operator / name tags (lower-cased). First match wins,
+// so CNG distributors come before the generic oil companies.
+export const BRAND_PATTERNS = [
+  ['cgd', /\b(igl|indraprastha gas|mgl|mahanagar gas|adani (total )?gas|gail gas|torrent gas|gujarat gas|bhagyanagar gas|green gas|central u\.?p\.? gas|haryana city gas|think gas|megha gas|ag&p|agp city gas)\b/],
+  ['jiobp', /\b(jio[\s-]?bp|reliance)\b/],
+  ['nayara', /\b(nayara|essar)\b/],
+  ['shell', /\bshell\b/],
+  ['iocl', /\b(indian ?oil|iocl?|indane|servo)\b/],
+  ['bpcl', /\b(bharat petroleum|bpcl|bharat petrol)\b/],
+  ['hpcl', /\b(hindustan petroleum|hpcl?|h\.p\.)\b|^hp\b/],
 ];
 
 export const AMENITIES = [

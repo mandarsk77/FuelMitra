@@ -35,6 +35,26 @@ npm run build && npm start   # http://localhost:4000
 
 Tests: `npm test`
 
+### Load real pump locations from OpenStreetMap
+
+```bash
+npm run import:osm -w server                                   # all 12 cities, 25 km around each
+npm run import:osm -w server -- --cities delhi,pune --radius 15
+npm run import:osm -w server -- --india                        # every pump in India (slow, large)
+npm run import:osm -w server -- --save osm.json                # keep the raw response…
+npm run import:osm -w server -- --file osm.json                # …and re-import it offline
+```
+
+This queries the public [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) for `amenity=fuel` and:
+- **replaces the demo pumps** (`--keep-demo` keeps them);
+- **upserts by OSM id**, so re-running keeps each pump's price history and reports, and removes pumps deleted from OSM (only within the cities you imported);
+- works out the **brand** (IOCL, BPCL, HPCL, Jio-bp, Nayara, Shell, CNG distributors such as IGL/MGL/Adani, or independent) from `brand`/`operator`/`name`, and **fuels and amenities** from `fuel:*`, `payment:*`, `toilets`, `compressed_air` and `opening_hours`. Untagged pumps are assumed to sell petrol and diesel;
+- gives each pump its city's reference price. Pumps more than 40 km from every configured city start with **no price**, and the first user report sets it (with a sanity range check).
+
+OSM data is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). The app shows this credit and a "Fix it on OpenStreetMap" link on each imported pump. The public Overpass server is for light use: run imports occasionally (e.g. weekly), not per request. For all-India or frequent refreshes, use a [Geofabrik India extract](https://download.geofabrik.de/asia/india.html) or your own Overpass instance (`OVERPASS_URL=...`).
+
+Behind a corporate proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1` (already set in the npm script).
+
 ## Structure
 
 ```
@@ -42,6 +62,7 @@ server/   Express API + SQLite
   src/data.js     fuels, brands, amenities, cities & sample base prices
   src/db.js       schema (stations, prices, reports, users)
   src/seed.js     deterministic demo data incl. 30-day price history
+  src/import-osm.js  OpenStreetMap importer (Overpass)
   src/app.js      REST API
   test/           node:test API tests
 web/      React + Vite PWA, Leaflet/OpenStreetMap map
@@ -65,7 +86,7 @@ web/      React + Vite PWA, Leaflet/OpenStreetMap map
 
 ## ⚠️ Data
 
-All stations and prices in the seed are **fictional demo data**. Real launch data sources to evaluate:
+Until you run the OSM import, all stations are **fictional demo data**. Prices are always sample values until an official feed is connected. Real launch data sources to evaluate:
 - Daily retail prices published by IOCL / BPCL / HPCL (check terms of use before scraping; prefer a licensed feed)
 - Pump locations: OpenStreetMap `amenity=fuel` (ODbL) plus user submissions
 - CNG: city gas distributors (IGL, MGL, etc.)
@@ -73,7 +94,9 @@ All stations and prices in the seed are **fictional demo data**. Real launch dat
 ## Roadmap
 
 - [ ] Real auth (phone OTP), replacing nicknames; anti-abuse (reputation-weighted reports)
-- [ ] Ingest daily OMC prices at 6 AM IST; OSM import for all ~90k pumps (move to PostGIS)
+- [x] OSM import for pump locations
+- [ ] Ingest daily OMC prices at 6 AM IST; schedule weekly OSM refresh; move to PostGIS at all-India scale
+- [ ] Import EV chargers (`amenity=charging_station`)
 - [ ] Hindi + regional languages (i18n)
 - [ ] Capacitor wrapper → Play Store / App Store, push alerts ("CNG queue short at your usual pump")
 - [ ] Route planner: cheapest fill-up point along a highway, crossing state borders

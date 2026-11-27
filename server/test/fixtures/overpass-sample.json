@@ -1,0 +1,21 @@
+{
+  "version": 0.6,
+  "elements": [
+    { "type": "node", "id": 1001, "lat": 28.6304, "lon": 77.2177,
+      "tags": { "amenity": "fuel", "brand": "Indian Oil", "name": "INDIAN OIL COCO", "addr:street": "Barakhamba Road",
+        "fuel:diesel": "yes", "fuel:octane_91": "yes", "fuel:octane_95": "yes", "opening_hours": "24/7",
+        "payment:upi": "yes", "compressed_air": "yes", "toilets": "yes" } },
+    { "type": "way", "id": 2002, "center": { "lat": 28.5672, "lon": 77.2100 },
+      "tags": { "amenity": "fuel", "name": "IGL CNG Station", "operator": "Indraprastha Gas Limited" } },
+    { "type": "node", "id": 1003, "lat": 19.0596, "lon": 72.8295,
+      "tags": { "amenity": "fuel", "operator": "Hindustan Petroleum Corporation Limited", "addr:suburb": "Bandra West" } },
+    { "type": "node", "id": 1004, "lat": 19.1136, "lon": 72.8697,
+      "tags": { "amenity": "fuel", "brand": "Jio-bp", "name": "Jio-bp Andheri", "fuel:diesel": "yes", "fuel:octane_91": "yes", "fuel:cng": "no" } },
+    { "type": "node", "id": 1005, "lat": 21.1458, "lon": 79.0882,
+      "tags": { "amenity": "fuel", "name": "Nayara Energy", "addr:city": "Nagpur", "addr:state": "Maharashtra" } },
+    { "type": "node", "id": 1006, "lat": 12.9352, "lon": 77.6245,
+      "tags": { "amenity": "fuel" } },
+    { "type": "node", "id": 1001, "lat": 28.6304, "lon": 77.2177, "tags": { "amenity": "fuel", "brand": "Indian Oil" } },
+    { "type": "relation", "id": 9, "tags": { "amenity": "fuel" } }
+  ]
+}
