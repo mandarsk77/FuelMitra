@@ -47,6 +47,12 @@ npm run import:osm -w server -- --save osm.json                # keep the raw re
 npm run import:osm -w server -- --file osm.json                # …and re-import it offline
 ```
 
+No network? The repo includes a snapshot of 463 real pumps around Delhi, Gurugram and Noida:
+
+```bash
+npm run import:osm -w server -- --file data/osm-delhi-ncr.json
+```
+
 This queries the public [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) for `amenity=fuel`, one city at a time, falling back to the `overpass.private.coffee` and `overpass.kumi.systems` mirrors if the main server is unreachable. A city that fails is skipped (its existing pumps are kept) and the importer tells you how to re-run just those cities. It then:
 - **replaces the demo pumps** (`--keep-demo` keeps them);
 - **upserts by OSM id**, so re-running keeps each pump's price history and reports, and removes pumps deleted from OSM (only within the cities you imported);
