@@ -1,11 +1,23 @@
 // Empty on the website (same origin). In the Android/iOS apps the page is served from the
 // phone, so builds for them set VITE_API_URL to the server's address, e.g. https://api.fuelmitra.in
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const BUILT_API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 // Public website address used in share links (the app's own address is meaningless to others).
-export const PUBLIC_URL = import.meta.env.VITE_PUBLIC_URL || (API_BASE ? '' : location.origin);
+export const PUBLIC_URL = import.meta.env.VITE_PUBLIC_URL || (BUILT_API ? '' : location.origin);
+
+// App builds can override the built-in server address at runtime (handy for testing a
+// debug APK against a computer on the same Wi-Fi). The website never needs this.
+export const canChangeServer = Boolean(BUILT_API);
+export function getApiBase() {
+  if (!canChangeServer) return '';
+  try { return localStorage.getItem('fm.api') || BUILT_API; } catch { return BUILT_API; }
+}
+export function setApiBase(url) {
+  const clean = url.trim().replace(/\/+$/, '');
+  try { if (clean) localStorage.setItem('fm.api', clean); else localStorage.removeItem('fm.api'); } catch { /* ignore */ }
+}
 
 async function request(path, opts = {}) {
-  const res = await fetch(`${API_BASE}/api${path}`, {
+  const res = await fetch(`${getApiBase()}/api${path}`, {
     ...opts,
     headers: opts.body ? { 'content-type': 'application/json' } : undefined,
     body: opts.body ? JSON.stringify(opts.body) : undefined,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from './api.js';
+import { api, canChangeServer, getApiBase, setApiBase } from './api.js';
 import { getPosition } from './native.js';
 import Nearby from './views/Nearby.jsx';
 import CityPrices from './views/CityPrices.jsx';
@@ -33,7 +33,13 @@ export default function App() {
   const setPlace = (p) => { setPlaceState(p); store.set('fm.place', p); };
   const setNickname = (n) => { setNicknameState(n); store.set('fm.nick', n); };
 
-  useEffect(() => { api.meta().then(setMeta).catch(() => setToast({ type: 'error', text: 'Could not reach the FuelMitra server' })); }, []);
+  const [offline, setOffline] = useState(false);
+  const [serverDraft, setServerDraft] = useState(getApiBase);
+  const loadMeta = useCallback(() => {
+    setOffline(false);
+    api.meta().then(setMeta).catch(() => setOffline(true));
+  }, []);
+  useEffect(loadMeta, [loadMeta]);
   useEffect(() => { history.replaceState(null, '', `#${tab}`); }, [tab]);
 
   // Default location: device GPS, otherwise New Delhi until the user picks a city.
@@ -57,6 +63,20 @@ export default function App() {
     return [...meta.cities].sort((a, b) => ((a.lat - place.lat) ** 2 + (a.lng - place.lng) ** 2) - ((b.lat - place.lat) ** 2 + (b.lng - place.lng) ** 2))[0];
   }, [meta, place]);
 
+  if (offline) {
+    return (
+      <div className="splash">
+        <img src="/icon.svg" alt="" width="72" height="72" />
+        <p><b>Can’t reach the FuelMitra server.</b><br />Check your internet connection and try again.</p>
+        {canChangeServer && (
+          <label className="server-field">Server address
+            <input value={serverDraft} onChange={(e) => setServerDraft(e.target.value)} inputMode="url" autoCapitalize="off" autoCorrect="off" placeholder="http://192.168.1.5:4000" />
+          </label>
+        )}
+        <button className="btn primary" onClick={() => { if (canChangeServer) setApiBase(serverDraft); loadMeta(); }}>Try again</button>
+      </div>
+    );
+  }
   if (!meta || !place) return <div className="splash"><img src="/icon.svg" alt="" width="72" height="72" /><p>Loading FuelMitra…</p></div>;
 
   const ctx = { meta, fuel, setFuel, place, setPlace, locate, nearestCity, nickname, setNickname, setToast, openStation: setSelectedId, refreshKey };

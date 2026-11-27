@@ -57,6 +57,41 @@ OSM data is © OpenStreetMap contributors under the [ODbL](https://www.openstree
 
 Behind a corporate proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1` (already set in the npm script).
 
+## Mobile apps (Android & iOS)
+
+The apps are the same web app wrapped with [Capacitor](https://capacitorjs.com) (`web/android`, `web/ios`),
+with native GPS and share sheet. Inside an app the UI is loaded from the phone, so it needs the
+**full address of your API server**, set in `web/.env.app`:
+
+```bash
+cp web/.env.app.example web/.env.app      # then edit VITE_API_URL
+npm run build:app -w web                  # builds the site and copies it into both native projects
+```
+
+### Try it on an Android phone (debug build)
+
+1. Find your computer's Wi-Fi IP (`ipconfig` on Windows, `ipconfig getifaddr en0` on Mac). Phone and computer must be on the same Wi-Fi.
+2. Start the API: `npm run dev`. Allow port 4000 through your firewall if asked.
+3. Install the debug APK on the phone (enable "Install unknown apps"), or build it yourself:
+   open `web/android` in **Android Studio** (`npm run android -w web`) and press Run, or run `./gradlew assembleDebug` in `web/android`
+   (APK at `web/android/app/build/outputs/apk/debug/app-debug.apk`).
+4. On first launch, if the built-in address doesn't match, the app shows **Server address**: enter `http://<your-ip>:4000` and tap **Try again**. It's remembered.
+
+The Android emulator reaches your computer at `http://10.0.2.2:4000`.
+
+### iOS
+
+Needs a Mac with Xcode: `npm run build:app -w web && npm run ios -w web`, then Run. iOS blocks plain-http
+except to local network addresses, so for anything beyond local testing point `VITE_API_URL` at an https server.
+
+### Before publishing to the stores
+
+- **Change the app ID** `com.fuelmitra.app` in `web/capacitor.config.ts` (and `applicationId` in `web/android/app/build.gradle`,
+  the bundle ID in Xcode) to a reverse domain you own. It can't be changed after the first store release.
+- Deploy the API over **https** and set `VITE_API_URL` to it. Plain-http builds also allow insecure traffic, which the stores reject.
+- Android: create a signing key and build a release bundle (`./gradlew bundleRelease`); bump `versionCode` each release.
+- Add a privacy policy (the app uses location) for both store listings.
+
 ## Structure
 
 ```
@@ -100,6 +135,7 @@ Until you run the OSM import, all stations are **fictional demo data**. Prices a
 - [ ] Ingest daily OMC prices at 6 AM IST; schedule weekly OSM refresh; move to PostGIS at all-India scale
 - [ ] Import EV chargers (`amenity=charging_station`)
 - [ ] Hindi + regional languages (i18n)
-- [ ] Capacitor wrapper → Play Store / App Store, push alerts ("CNG queue short at your usual pump")
+- [x] Capacitor apps for Android and iOS
+- [ ] Store release (signing, https API), push alerts ("CNG queue short at your usual pump")
 - [ ] Route planner: cheapest fill-up point along a highway, crossing state borders
 - [ ] Self-host map tiles or use a commercial provider (OSM's public tiles are not for production traffic)
