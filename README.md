@@ -84,6 +84,7 @@ npm run build:app -w web                  # builds the site and copies it into b
    open `web/android` in **Android Studio** (`npm run android -w web`) and press Run, or run `./gradlew assembleDebug` in `web/android`
    (APK at `web/android/app/build/outputs/apk/debug/app-debug.apk`).
 4. On first launch, if the built-in address doesn't match, the app shows **Server address**: enter `http://<your-ip>:4000` and tap **Try again**. It's remembered.
+   (This box only appears in builds pointed at a plain-http address. Builds for a deployed https server, e.g. `https://fuelmitra.fly.dev`, never show it.)
 
 The Android emulator reaches your computer at `http://10.0.2.2:4000`.
 

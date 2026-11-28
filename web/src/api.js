@@ -6,9 +6,11 @@ export const PUBLIC_URL = import.meta.env.VITE_PUBLIC_URL || (BUILT_API ? '' : l
 
 // App builds can override the built-in server address at runtime (handy for testing a
 // debug APK against a computer on the same Wi-Fi). The website never needs this.
-export const canChangeServer = Boolean(BUILT_API);
+// Only test builds pointed at a plain-http dev server show the "Server address" box;
+// release builds (https) don't confuse users with it.
+export const canChangeServer = BUILT_API.startsWith('http://') || import.meta.env.VITE_ALLOW_SERVER_CHANGE === '1';
 export function getApiBase() {
-  if (!canChangeServer) return '';
+  if (!canChangeServer) return BUILT_API;
   try { return localStorage.getItem('fm.api') || BUILT_API; } catch { return BUILT_API; }
 }
 export function setApiBase(url) {
